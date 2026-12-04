@@ -121,6 +121,16 @@ esp_err_t wifi_connection_init_stack(void) {
     return res;
 }
 
+esp_err_t wifi_connection_deinit_driver(void) {
+    return esp_wifi_deinit();
+}
+
+esp_err_t wifi_connection_reinit_driver(void) {
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    cfg.nvs_enable         = false;  // Do not store WiFi credentials in NVS of ESP32-C6 radio
+    return esp_wifi_init(&cfg);
+}
+
 // Connect to WiFi using the WiFi settings stored a specific settings slot
 esp_err_t wifi_connection_connect(uint16_t index, uint8_t max_retries) {
     wifi_settings_t settings;
