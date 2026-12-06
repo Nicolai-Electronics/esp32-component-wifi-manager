@@ -12,7 +12,10 @@
 static const char* NVS_NAMESPACE = "wifi";
 
 static void wifi_settings_combine_key(uint8_t index, const char* parameter, char* out_nvs_key) {
-    assert(snprintf(out_nvs_key, 16, "s%02x.%s", index, parameter) <= 16);
+    // Not inside assert(): with NDEBUG the call would be compiled out and the key left unset.
+    int length = snprintf(out_nvs_key, NVS_KEY_NAME_MAX_SIZE, "s%02x.%s", index, parameter);
+    assert(length > 0 && length < NVS_KEY_NAME_MAX_SIZE);
+    (void)length;
 }
 
 static esp_err_t wifi_settings_get_parameter_str(nvs_handle_t nvs_handle, uint8_t index, const char* parameter,
