@@ -166,7 +166,15 @@ esp_err_t wifi_connection_connect(uint16_t index, uint8_t max_retries) {
             break;
     }
 
-#ifndef CONFIG_IDF_TARGET_ESP32P4
+    // Enhanced Open (OWE) has to be explicitly enabled in the station config,
+    // otherwise the WiFi stack refuses OWE access points (disconnect reason 210,
+    // WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY).
+    if (settings.authmode == WIFI_AUTH_OWE) {
+        wifi_config.sta.owe_enabled = 1;
+    }
+
+    // On the ESP32-P4 the esp_eap_client_* and esp_wifi_sta_enterprise_* calls are
+    // forwarded to the radio by esp-wifi-remote / esp-hosted (CONFIG_ESP_WIFI_REMOTE_EAP_ENABLED)
     if (use_eap) {
         ESP_RETURN_ON_ERROR(
             esp_eap_client_set_identity((unsigned char*)settings.identity, strnlen((char*)settings.identity, 128)), TAG,
@@ -182,12 +190,6 @@ esp_err_t wifi_connection_connect(uint16_t index, uint8_t max_retries) {
     } else {
         ESP_RETURN_ON_ERROR(esp_wifi_sta_enterprise_disable(), TAG, "Failed to disable enterprise mode");
     }
-#else
-    if (use_eap) {
-        ESP_LOGE(TAG, "Connecting to enterprise networks is not yet supported");
-        return ESP_ERR_NOT_SUPPORTED;
-    }
-#endif
 
     ESP_RETURN_ON_ERROR(esp_wifi_set_mode(WIFI_MODE_STA), TAG, "Failed to set WiFi mode");
     ESP_RETURN_ON_ERROR(esp_wifi_set_config(WIFI_IF_STA, &wifi_config), TAG, "Failed to set WiFi configuration");
